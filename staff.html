@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Meccano Staff</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#202124;font:16px/1.5 system-ui,Tahoma,sans-serif}main{max-width:760px;margin:auto;padding:16px}
+button,input,select{font:inherit;color:inherit;background:#fff;border:1px solid #d8dfe8;border-radius:10px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}button.sel,button.main{background:#3b5fae;border-color:#3b5fae;color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.card{background:#fff;border:1px solid #d8dfe8;border-radius:14px;padding:12px;margin:10px 0}
+h1{color:#3b5fae;margin:0 0 8px}#msg{color:#c02020;font-weight:700;position:sticky;top:0;background:#f5f7fa}
+</style></head><body><main>
+<h1>ميكانو · الموظفين</h1><p id="msg" role="status"></p>
+<form id="login" class="row"><input id="email" type="email" placeholder="الإيميل" required><input id="pass" type="password" placeholder="الباسورد" required><button class="main">دخول</button></form>
+<div id="app" hidden>
+<div class="row"><select id="branch"></select><input id="day" type="date"><button id="out">خروج</button></div>
+<div class="row" id="tabs"></div><div id="view"></div></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=supabase.createClient('https://chvppwlmubrzhtvrsxgw.supabase.co','sb_publishable_ACrxZhJq8eG2MLN_YMDUuw_GN2e684m');
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const btn=(textContent,onclick,className='')=>el('button',{type:'button',textContent,onclick,className});
+const say=t=>$('msg').textContent=t;
+const run=async q=>{const {data,error}=await q;if(error){say(error.code==='23P01'?'الميعاد ده محجوز':error.message);throw error}return data};
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo'}).format(new Date());
+const hr=h=>(h%12||12)+(h<12?' ص':' م');
+const DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+let tab='day',branches=[],rooms=[],seq=0,list=[];
+const br=()=>branches.find(b=>b.id===$('branch').value);
+const mine=()=>rooms.filter(r=>r.branch_id===$('branch').value);
+const select=(options,value)=>{const s=el('select',{},...options.map(([v,t])=>el('option',{value:v,textContent:t})));if(value!==undefined)s.value=value;return s};
+const confirmBtn=(text,fn)=>{let sure=false;const b=btn(text,()=>{if(!sure){sure=true;b.textContent='متأكد؟';return}fn()});return b};
+async function start(){
+  const {data:{session}}=await db.auth.getSession();if(!session)return;
+  if(!await run(db.rpc('is_staff'))){say('الحساب ده مش حساب موظف');return db.auth.signOut()}
+  say('');$('login').hidden=true;$('app').hidden=false;
+  branches=await run(db.from('branches').select().order('id'));
+  $('branch').replaceChildren(...branches.map(b=>el('option',{value:b.id,textContent:b.name_ar})));
+  $('day').value=today();await draw();
+  setInterval(()=>{if(tab==='day'||tab==='weekly')draw()},20000);
+}
+async function draw(){
+  const my=++seq;
+  $('tabs').replaceChildren(...[['day','حجوزات اليوم'],['new','حجز جديد'],['weekly','الأسبوعي'],['rooms','الأوض والأسعار']].map(([k,t])=>btn(t,()=>{tab=k;say('');draw()},tab===k?'sel':'')));
+  rooms=await run(db.from('rooms').select().order('num'));
+  const v=[];
+  if(tab==='day'){
+    const data=await run(db.from('bookings').select('*,rooms!inner(num,branch_id)').eq('day',$('day').value).eq('rooms.branch_id',$('branch').value).eq('status','booked').order('hour'));
+    list=data;const sum=a=>a.reduce((s,k)=>s+(k.price||0),0);
+    v.push(el('div',{className:'card'},`الحجوزات: ${data.length} · المتوقع: ${sum(data)} ج · المدفوع: ${sum(data.filter(k=>k.paid))} ج`),btn('تحميل Excel',csv));
+    v.push(...data.map(k=>{const set=async o=>{await run(db.from('bookings').update(o).eq('id',k.id));draw()};
+      return el('div',{className:'card'},el('b',{textContent:`${hr(k.hour)} – ${hr(k.end_hour)} · أوضة ${k.rooms.num}`}),
+        el('div',{textContent:`${k.name} · ${k.phone} · ${k.method==='cash'?'كاش':'إنستاباي'} · ${k.price??'-'} ج · ${k.source==='walkin'?'من المكان':'أونلاين'}${k.note?' · '+k.note:''}`}),
+        el('div',{className:'row'},btn(k.checked_in?'حضر ✓':'تسجيل حضور',()=>set({checked_in:!k.checked_in}),k.checked_in?'sel':''),btn(k.paid?'دفع ✓':'تسجيل دفع',()=>set({paid:!k.paid}),k.paid?'sel':''),confirmBtn('إلغاء',()=>set({status:'cancelled'}))))}));
+    if(!data.length)v.push(el('p',{textContent:'مفيش حجوزات في اليوم ده'}));
+  }
+  if(tab==='new'){
+    const b=br(),hours=Array.from({length:b.close_hour-b.open_hour+1},(_,i)=>b.open_hour+i);
+    const room=select(mine().filter(r=>r.active).map(r=>[r.id,'أوضة '+r.num+(r.price?' · '+r.price+' ج':'')])),from=select(hours.slice(0,-1).map(h=>[h,'من '+hr(h)])),to=select(hours.slice(1).map(h=>[h,'لحد '+hr(h)])),
+      method=select([['cash','كاش'],['instapay','إنستاباي']]),name=el('input',{placeholder:'اسم العميل',required:true}),phone=el('input',{placeholder:'الموبايل',required:true,inputMode:'tel'}),note=el('input',{placeholder:'ملاحظة'});
+    v.push(el('form',{className:'card',onsubmit:async e=>{e.preventDefault();
+      if(+to.value<=+from.value)return say('راجع الساعات');
+      const r=rooms.find(x=>x.id===+room.value);
+      await run(db.from('bookings').insert({room_id:r.id,day:$('day').value,hour:+from.value,end_hour:+to.value,name:name.value.trim(),phone:phone.value.trim(),method:method.value,price:r.price&&r.price*(to.value-from.value),note:note.value.trim()||null,source:'walkin'}));
+      tab='day';say('');draw()}},el('div',{textContent:'اليوم: '+$('day').value}),el('div',{className:'row'},room,from,to,method),el('div',{className:'row'},name,phone,note),el('button',{className:'main',textContent:'احجز'})));
+  }
+  if(tab==='weekly'){
+    const data=await run(db.from('weekly_requests').select('*,rooms!inner(num,branch_id)').eq('rooms.branch_id',$('branch').value).order('created_at',{ascending:false}));
+    v.push(el('p',{textContent:'التأكيد هنا مش بيحجز الساعات. سجلها من "حجز جديد".'}),...data.map(k=>{const set=async status=>{await run(db.from('weekly_requests').update({status}).eq('id',k.id));draw()};
+      return el('div',{className:'card'},el('b',{textContent:`${k.name} · ${k.phone}`}),el('div',{textContent:`أوضة ${k.rooms.num} · ${k.days.map(d=>DAYS[d]).join('، ')} · ${hr(k.hour)} – ${hr(k.end_hour)} · ${k.weeks} أسبوع من ${k.start_date}`}),
+        el('div',{className:'row'},btn('مؤكد',()=>set('confirmed'),k.status==='confirmed'?'sel':''),btn('مرفوض',()=>set('rejected'),k.status==='rejected'?'sel':'')))}));
+    if(!data.length)v.push(el('p',{textContent:'مفيش طلبات'}));
+  }
+  if(tab==='rooms'){
+    const link=el('input',{type:'url',placeholder:'لينك إنستاباي',value:(await run(db.from('settings').select().single())).instapay_link});
+    v.push(...mine().map(r=>{const price=el('input',{type:'number',min:0,value:r.price??'',placeholder:'السعر'}),on=el('input',{type:'checkbox',checked:r.active});
+      return el('div',{className:'card row'},el('b',{textContent:'أوضة '+r.num}),price,el('label',{},on,' شغالة'),btn('حفظ',async()=>{await run(db.from('rooms').update({price:price.value===''?null:+price.value,active:on.checked}).eq('id',r.id));say('اتحفظ ✓')}))}),
+      el('div',{className:'card row'},link,btn('حفظ',async()=>{await run(db.from('settings').update({instapay_link:link.value}).eq('id',1));say('اتحفظ ✓')})));
+  }
+  if(my===seq)$('view').replaceChildren(...v);
+}
+function csv(){
+  const q=x=>{x=String(x??'');if(/^[=+\-@]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+  const rows=[['Date','From','To','Room','Name','Mobile','Method','Price','Paid','Attended'],...list.map(k=>[k.day,k.hour+':00',k.end_hour+':00',k.rooms.num,k.name,'\t'+k.phone,k.method,k.price,k.paid?'yes':'no',k.checked_in?'yes':'no'])];
+  el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(',')).join('\n')],{type:'text/csv'})),download:`meccano-${$('day').value}.csv`}).click();
+}
+$('login').onsubmit=async e=>{e.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('pass').value});if(error)return say('الإيميل أو الباسورد غلط');start()};
+$('day').onchange=()=>draw();$('branch').onchange=()=>draw();
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+start();
+</script></body></html>
