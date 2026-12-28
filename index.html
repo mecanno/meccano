@@ -24,13 +24,14 @@ button.sel,button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.days button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 input{width:100%;margin-top:8px;cursor:text}.main{width:100%;margin-top:14px;padding:14px;font-weight:700}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
 .wk{--acc:#b85f08;--bg:#fdf5ec}
 .whead{background:var(--acc);color:#fff;border-radius:20px;padding:18px}.whead b{display:block;font-size:24px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.msg{color:var(--acc);font-weight:700}
 .back{float:inline-end;margin-top:-50px;padding:6px 14px}
 .back+*{clear:both}
 .main{position:sticky;bottom:80px;z-index:2;box-shadow:0 8px 20px #0003}
+.wbtn{display:block;width:100%;text-align:start;margin-top:14px;background:#b85f08;border-color:#b85f08;color:#fff;border-radius:18px;padding:16px}.wbtn b{display:block;font-size:19px}.wbtn span{font-size:14px}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -95,8 +96,7 @@ async function sendWeekly(){
 }
 function weekly(v){
   const set=o=>{Object.assign(W,{msg:''},o);draw()},row=(...k)=>el('div',{className:'chips'},...k),head=k=>el('h3',{textContent:t(k)});
-  v.push(el('div',{className:'whead'},el('b',{textContent:t('wtitle')}),el('span',{textContent:t('wsub')})),head('wbranch'),
-    row(...Object.entries(B).map(([id,x])=>btn(x[S.lang],()=>set({b:id,room:null,from:null,to:null}),W.b===id?'sel':''))));
+  v.push(el('div',{className:'whead'},el('b',{textContent:t('wtitle')}),el('span',{textContent:t('wsub')})));
   const br=B[W.b];
   if(br&&br.rooms){
     v.push(head('wroom'),row(...br.rooms.map(q=>btn(t('room')+' '+q.num,()=>set({room:q.id}),W.room===q.id?'sel':''))),
@@ -114,7 +114,7 @@ function draw(){
   const v=[el('header',{},el('img',{src:'logo.png',alt:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
   const back=to=>btn(t('back'),()=>go({view:to,h:null,e:null}),'back');
   if(S.view==='home'){v.push(el('div',{className:'hero'},el('div',{},el('b',{textContent:t('slogan')}),el('span',{textContent:t('sub')}))),el('h2',{textContent:t('branch')}),...Object.entries(B).map(([id,x],i)=>{const c=card(x[S.lang],(x.rooms?x.rooms.length:x.prices.length)+' × '+t('room')+' · '+hr(x.open)+' – '+hr(x.close),()=>ROOMS.length&&go({view:'rooms',b:id}));c.className='card branch';c.style.setProperty('--c',COL[i?4:2]);return c}))}
-  if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('h3',{textContent:t('rooms')}),el('div',{className:'rooms'},...br.rooms.map((q,i)=>{const img=el('img',{src:q.photo_url||'rooms/'+S.b+'-'+q.num+'.jpg',alt:'',onerror:()=>img.remove()}),pic=el('div',{className:'pic'},String(q.num),img);pic.style.setProperty('--c',COL[i%6]);
+  if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('button',{type:'button',className:'wbtn',onclick:()=>{Object.assign(W,{b:S.b,room:null,days:[],from:null,to:null,msg:''});go({view:'weekly'})}},el('b',{textContent:t('wtitle')}),el('span',{textContent:t('wsub')})),el('h3',{textContent:t('rooms')}),el('div',{className:'rooms'},...br.rooms.map((q,i)=>{const img=el('img',{src:q.photo_url||'rooms/'+S.b+'-'+q.num+'.jpg',alt:'',onerror:()=>img.remove()}),pic=el('div',{className:'pic'},String(q.num),img);pic.style.setProperty('--c',COL[i%6]);
       return el('button',{type:'button',className:'card',onclick:()=>go({view:'time',r:q.num,day:days()[0],h:null,e:null})},pic,el('div',{className:'txt'},el('b',{textContent:t('room')+' '+q.num}),el('span',{textContent:price(q.price)})))})))}
   if(S.view==='time'){
     v.push(el('h2',{textContent:t('room')+' '+S.r+' · '+price(roomPrice())}),back('rooms'),el('h3',{textContent:t('day')}),el('div',{className:'days'},...days().map(d=>btn(dn(d),()=>go({day:d,h:null,e:null}),d===S.day?'sel':''))),el('h3',{textContent:t('time')}),
@@ -129,10 +129,10 @@ function draw(){
   if(S.view==='mine'){const list=mine.filter(k=>!past(k.day,end(k)-1));
     v.push(el('h2',{textContent:t('mine')}),...(list.length?list.map(k=>{let sure=false;const x=btn(t('cancel'),async()=>{if(!sure){sure=true;x.textContent=t('sure');return}const {error}=await db.rpc('cancel_booking',{p_id:k.id});if(error){S.err=t('net');return draw()}refresh()});return el('div',{className:'card'},el('p',{textContent:info(k)}),x)}):[el('p',{textContent:t('none')})]))}
   if(S.view!=='time'||S.e===null)v.push(el('p',{id:S.view==='time'?'':'err',textContent:S.err,style:'color:var(--acc)'}));
-  if(S.view==='weekly'){v.length=1;weekly(v)}
+  if(S.view==='weekly'){v.length=1;v.push(el('h2',{textContent:br[S.lang]}),back('rooms'));weekly(v)}
   document.body.classList.toggle('wk',S.view==='weekly');
   $('app').replaceChildren(...v);
-  $('nav').replaceChildren(btn(t('home'),()=>go({view:'home'}),['mine','weekly'].includes(S.view)?'':'sel'),btn(t('weekly'),()=>go({view:'weekly'}),S.view==='weekly'?'sel':''),btn(t('mine'),()=>go({view:'mine'}),S.view==='mine'?'sel':''));
+  $('nav').replaceChildren(btn(t('home'),()=>go({view:'home'}),S.view==='mine'?'':'sel'),btn(t('mine'),()=>go({view:'mine'}),S.view==='mine'?'sel':''));
 }
 draw();start();
 </script></body></html>
