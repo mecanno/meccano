@@ -28,6 +28,9 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:g
 .wk{--acc:#b85f08;--bg:#fdf5ec}
 .whead{background:var(--acc);color:#fff;border-radius:20px;padding:18px}.whead b{display:block;font-size:24px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.msg{color:var(--acc);font-weight:700}
+.back{float:inline-end;margin-top:-50px;padding:6px 14px}
+.back+*{clear:both}
+.main{position:sticky;bottom:80px;z-index:2;box-shadow:0 8px 20px #0003}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -70,7 +73,7 @@ function field(key,extra){return el('input',{id:key,placeholder:t(key),value:S[k
 let sending=false;
 async function book(){
   const phone=S.phone.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim(),name=S.name.trim();
-  if(name.length<2||!/^01[0125]\d{8}$/.test(phone)){S.err=t('bad');return draw()}
+  if(name.length<2||!/^01[0125]\d{8}$/.test(phone)){S.err=t('bad');draw();return $('name').scrollIntoView({block:'center'})}
   if(sending)return;sending=true;
   const price=roomPrice(),last={branch_id:S.b,num:S.r,day:S.day,hour:S.h,end_hour:S.e,method:S.method,price:price&&price*(S.e-S.h)};
   const {data,error}=await db.rpc('book',{p_room:roomId(),p_day:S.day,p_hour:S.h,p_end:S.e,p_name:name,p_phone:phone,p_method:S.method});
@@ -102,14 +105,14 @@ function weekly(v){
     if(W.from!==null)v.push(head('wto'),el('div',{className:'grid'},...Array.from({length:br.close-W.from},(_,i)=>{const h=W.from+i+1;return btn(hr(h),()=>set({to:h}),W.to===h?'sel':'')})));
     v.push(head('weeks'),row(...[1,2,3,4,8].map(n=>btn(String(n),()=>set({weeks:n}),W.weeks===n?'sel':''))),
       head('start'),el('input',{type:'date',min:days()[0],value:W.start||days()[0],onchange:e=>W.start=e.target.value}),
-      field('name',{maxLength:40}),field('phone',{maxLength:11,inputMode:'tel'}),btn(t('send'),sendWeekly,'main'));
+      field('name',{maxLength:40}),field('phone',{maxLength:11,inputMode:'tel'}),el('p',{textContent:W.msg,className:'msg'}),btn(t('send'),sendWeekly,'main'));
   }
-  v.push(el('p',{textContent:W.msg,className:'msg'}));
+  if(W.to===null&&!(br&&br.rooms))v.push(el('p',{textContent:W.msg,className:'msg'}));
 }
 function draw(){
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   const v=[el('header',{},el('img',{src:'logo.png',alt:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
-  const back=to=>btn(t('back'),()=>go({view:to,h:null,e:null}));
+  const back=to=>btn(t('back'),()=>go({view:to,h:null,e:null}),'back');
   if(S.view==='home'){v.push(el('div',{className:'hero'},el('div',{},el('b',{textContent:t('slogan')}),el('span',{textContent:t('sub')}))),el('h2',{textContent:t('branch')}),...Object.entries(B).map(([id,x],i)=>{const c=card(x[S.lang],(x.rooms?x.rooms.length:x.prices.length)+' × '+t('room')+' · '+hr(x.open)+' – '+hr(x.close),()=>ROOMS.length&&go({view:'rooms',b:id}));c.className='card branch';c.style.setProperty('--c',COL[i?4:2]);return c}))}
   if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('h3',{textContent:t('rooms')}),el('div',{className:'rooms'},...br.rooms.map((q,i)=>{const img=el('img',{src:q.photo_url||'rooms/'+S.b+'-'+q.num+'.jpg',alt:'',onerror:()=>img.remove()}),pic=el('div',{className:'pic'},String(q.num),img);pic.style.setProperty('--c',COL[i%6]);
       return el('button',{type:'button',className:'card',onclick:()=>go({view:'time',r:q.num,day:days()[0],h:null,e:null})},pic,el('div',{className:'txt'},el('b',{textContent:t('room')+' '+q.num}),el('span',{textContent:price(q.price)})))})))}
@@ -120,7 +123,7 @@ function draw(){
       const ends=[];for(let h=S.h;h<br.close&&!taken(h);h++)ends.push(h+1);
       v.push(el('h3',{id:'to',textContent:t('to')}),el('div',{className:'grid'},...ends.map(x=>btn(hr(x),()=>{S.e=x;S.err='';draw();$('sum').scrollIntoView({behavior:'smooth',block:'center'})},x===S.e?'sel':''))));
     }
-    if(S.e!==null)v.push(el('div',{id:'sum',className:'card'},el('b',{textContent:hr(S.h)+' – '+hr(S.e)}),el('span',{textContent:t('hours')+': '+(S.e-S.h)+' · '+t('total')+': '+(roomPrice()?roomPrice()*(S.e-S.h)+(S.lang==='ar'?' جنيه':' EGP'):t('ask'))})),field('name',{maxLength:40,autocomplete:'name'}),field('phone',{maxLength:11,inputMode:'tel',autocomplete:'tel'}),el('h3',{textContent:t('pay')}),el('div',{className:'two'},...['cash','instapay'].map(m=>btn(t(m),()=>{S.method=m;draw()},S.method===m?'sel':''))),btn(t('confirm'),book,'main'),el('p',{id:'err',textContent:S.err}));
+    if(S.e!==null)v.push(el('div',{id:'sum',className:'card'},el('b',{textContent:hr(S.h)+' – '+hr(S.e)}),el('span',{textContent:t('hours')+': '+(S.e-S.h)+' · '+t('total')+': '+(roomPrice()?roomPrice()*(S.e-S.h)+(S.lang==='ar'?' جنيه':' EGP'):t('ask'))})),field('name',{maxLength:40,autocomplete:'name'}),field('phone',{maxLength:11,inputMode:'tel',autocomplete:'tel'}),el('h3',{textContent:t('pay')}),el('div',{className:'two'},...['cash','instapay'].map(m=>btn(t(m),()=>{S.method=m;draw()},S.method===m?'sel':''))),el('p',{id:'err',textContent:S.err}),btn(t('confirm'),book,'main'));
   }
   if(S.view==='done')v.push(el('h2',{textContent:t('done')+' ✓'}),el('div',{className:'card',textContent:info(S.last)}),el('p',{textContent:t(S.last.method==='instapay'?'ip':'atv')}),btn(t('mine'),()=>go({view:'mine'}),'main'));
   if(S.view==='mine'){const list=mine.filter(k=>!past(k.day,end(k)-1));
