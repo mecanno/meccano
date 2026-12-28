@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>Meccano App</title>
+<meta name="claude:search" content="Meccano call room booking app. Pick a branch, room, day and hour, then book and choose cash or InstaPay. Arabic and English phone-style screens.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f4f2ed;--card:#fff;--ink:#1c2226;--mute:#6b747a;--line:#e3e0d8;--acc:#c4471d;--soft:#fbe9e2}
+@media(prefers-color-scheme:dark){:root{--bg:#121517;--card:#1d2225;--ink:#eef0f1;--mute:#9aa3a9;--line:#31383c;--acc:#f0784a;--soft:#3a241b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+#app{max-width:430px;margin:auto;min-height:100vh;padding:16px 16px 96px}
+header{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:24px;color:var(--acc)}h2{font-size:20px;margin:16px 0 8px}h3{font-size:15px;margin:16px 0 6px;color:var(--mute)}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;cursor:pointer}
+button.sel,button.main{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.35;cursor:default}
+.card{display:block;width:100%;text-align:start;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card b{display:block;font-size:18px}.card span{color:var(--mute);font-size:14px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.days button{flex:none}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+input{width:100%;margin-top:8px;cursor:text}.main{width:100%;margin-top:14px;padding:14px;font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line)}
+#err{color:var(--acc);min-height:1.5em}
+</style></head><body>
+<div id="app"></div><nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const T={ar:{branch:'اختار الفرع',rooms:'اختار الأوضة',room:'أوضة',back:'رجوع',day:'اليوم',time:'من الساعة',to:'لحد الساعة',hours:'عدد الساعات',total:'الإجمالي',today:'النهارده',name:'الاسم',phone:'رقم الموبايل',pay:'طريقة الدفع',cash:'كاش',instapay:'إنستاباي',confirm:'أكد الحجز',egp:'جنيه / ساعة',ask:'السعر في المكان',done:'تم الحجز',home:'احجز',mine:'حجوزاتي',none:'لسه مفيش حجوزات',cancel:'إلغاء الحجز',sure:'دوس تاني للتأكيد',bad:'اكتب اسمك ورقم موبايل صحيح (11 رقم)',ip:'ادفع بإنستاباي. اللينك هيتضاف قريب.',atv:'ادفع كاش في المكان.',net:'مفيش اتصال، حاول تاني',taken:'الميعاد ده اتحجز',too_many:'وصلت للحد الأقصى من الحجوزات'},
+en:{branch:'Choose a branch',rooms:'Choose a room',room:'Room',back:'Back',day:'Day',time:'From',to:'To',hours:'Hours',total:'Total',today:'Today',name:'Name',phone:'Mobile number',pay:'Payment',cash:'Cash',instapay:'InstaPay',confirm:'Confirm booking',egp:'EGP / hour',ask:'Price at the venue',done:'Booked',home:'Book',mine:'My bookings',none:'No bookings yet',cancel:'Cancel booking',sure:'Tap again to confirm',bad:'Enter your name and a valid 11-digit mobile number',ip:'Pay with InstaPay. The link will be added soon.',atv:'Pay cash at the venue.',net:'Connection problem, try again',taken:'That time was just taken',too_many:'You reached the booking limit'}};
+const B={main:{ar:'زهراء المعادي',en:'Zahraa El Maadi',open:9,close:23,prices:[180,120,140,140,null,90,null]},nasr:{ar:'مدينة نصر',en:'Nasr City',open:9,close:22,prices:[null,null,null,null]}};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S={lang:load('m-lang','ar'),view:'home',b:null,r:null,day:null,h:null,e:null,method:'cash',name:'',phone:'',err:'',last:null},ids=load('m-ids',[]),mine=[],busy=null,ROOMS=[],seq=0;
+const db=supabase.createClient('https://chvppwlmubrzhtvrsxgw.supabase.co','sb_publishable_ACrxZhJq8eG2MLN_YMDUuw_GN2e684m');
+const roomId=()=>ROOMS.find(x=>x.branch_id===S.b&&x.num===S.r).id;
+async function refresh(){
+  const my=++seq;
+  if(S.view==='time'){const {data,error}=await db.rpc('busy_slots',{p_room:roomId(),p_day:S.day});if(my!==seq)return;
+    if(error){S.err=t('net');busy=null}else{busy=data;if(S.h!==null){const to=S.e??S.h+1;for(let h=S.h;h<to;h++)if(busy.includes(h)){S.h=S.e=null;break}}}draw()}
+  if(S.view==='mine'){const {data,error}=ids.length?await db.rpc('my_bookings',{p_ids:ids}):{data:[]};if(my!==seq)return;if(error)S.err=t('net');else mine=data;draw()}
+}
+async function start(){
+  const [b,r]=await Promise.all([db.from('branches').select(),db.from('rooms').select().eq('active',true).order('num')]);
+  if(b.error||r.error){S.err=t('net');draw();return setTimeout(start,5000)}
+  ROOMS=r.data;for(const x of b.data){Object.assign(B[x.id],{ar:x.name_ar,en:x.name_en,open:x.open_hour,close:x.close_hour,rooms:ROOMS.filter(q=>q.branch_id===x.id)})}
+  S.err='';draw();setInterval(refresh,20000);
+}
+const $=id=>document.getElementById(id),t=k=>T[S.lang][k];
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const days=()=>Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return iso(d)});
+const dn=d=>d===days()[0]?t('today'):new Date(d+'T12:00').toLocaleDateString(S.lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'numeric',month:'numeric'});
+const hr=h=>(h%12||12)+' '+(h<12?(S.lang==='ar'?'ص':'AM'):(S.lang==='ar'?'م':'PM'));
+const price=p=>p?p+' '+t('egp'):t('ask');
+const past=(d,h)=>new Date(d+'T00:00').setHours(h)<=Date.now();
+const end=k=>k.end_hour;
+const taken=h=>!busy||busy.includes(h);
+const go=o=>{if('day' in o||'view' in o)busy=null;Object.assign(S,{err:''},o);draw();scrollTo(0,0);refresh()};
+const btn=(text,onclick,cls='',disabled=false)=>el('button',{type:'button',textContent:text,onclick,className:cls,disabled});
+const card=(title,sub,onclick)=>el('button',{type:'button',className:'card',onclick},el('b',{textContent:title}),el('span',{textContent:sub}));
+const info=k=>[B[k.branch_id][S.lang],t('room')+' '+k.num,dn(k.day),hr(k.hour)+' – '+hr(end(k)),t(k.method),k.price?k.price+(S.lang==='ar'?' جنيه':' EGP'):t('ask')].join(' · ');
+function field(key,extra){return el('input',{id:key,placeholder:t(key),value:S[key],oninput:e=>S[key]=e.target.value,...extra})}
+let sending=false;
+async function book(){
+  const phone=S.phone.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim(),name=S.name.trim();
+  if(name.length<2||!/^01[0125]\d{8}$/.test(phone)){S.err=t('bad');return draw()}
+  if(sending)return;sending=true;
+  const price=roomPrice(),last={branch_id:S.b,num:S.r,day:S.day,hour:S.h,end_hour:S.e,method:S.method,price:price&&price*(S.e-S.h)};
+  const {data,error}=await db.rpc('book',{p_room:roomId(),p_day:S.day,p_hour:S.h,p_end:S.e,p_name:name,p_phone:phone,p_method:S.method});
+  sending=false;
+  if(error){S.err=t(error.message)||t('net');draw();return refresh()}
+  ids=[...ids,data].slice(-30);save('m-ids',ids);go({view:'done',last,h:null,e:null});
+}
+const roomPrice=()=>ROOMS.find(x=>x.branch_id===S.b&&x.num===S.r).price;
+function draw(){
+  document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
+  const v=[el('header',{},el('h1',{textContent:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
+  const back=to=>btn(t('back'),()=>go({view:to,h:null,e:null}));
+  if(S.view==='home'){v.push(el('h2',{textContent:t('branch')}),...Object.entries(B).map(([id,x])=>card(x[S.lang],(x.rooms?x.rooms.length:x.prices.length)+' × '+t('room')+' · '+hr(x.open)+' – '+hr(x.close),()=>ROOMS.length&&go({view:'rooms',b:id}))))}
+  if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('h3',{textContent:t('rooms')}),...br.rooms.map(q=>card(t('room')+' '+q.num,price(q.price),()=>go({view:'time',r:q.num,day:days()[0],h:null,e:null}))))}
+  if(S.view==='time'){
+    v.push(el('h2',{textContent:t('room')+' '+S.r+' · '+price(roomPrice())}),back('rooms'),el('h3',{textContent:t('day')}),el('div',{className:'days'},...days().map(d=>btn(dn(d),()=>go({day:d,h:null,e:null}),d===S.day?'sel':''))),el('h3',{textContent:t('time')}),
+      el('div',{className:'grid'},...Array.from({length:br.close-br.open},(_,i)=>{const h=br.open+i;return btn(hr(h),()=>{S.h=h;S.e=null;S.err='';draw();$('to').scrollIntoView({behavior:'smooth',block:'center'})},h===S.h?'sel':'',past(S.day,h)||taken(h))})));
+    if(S.h!==null){
+      const ends=[];for(let h=S.h;h<br.close&&!taken(h);h++)ends.push(h+1);
+      v.push(el('h3',{id:'to',textContent:t('to')}),el('div',{className:'grid'},...ends.map(x=>btn(hr(x),()=>{S.e=x;S.err='';draw();$('sum').scrollIntoView({behavior:'smooth',block:'center'})},x===S.e?'sel':''))));
+    }
+    if(S.e!==null)v.push(el('div',{id:'sum',className:'card'},el('b',{textContent:hr(S.h)+' – '+hr(S.e)}),el('span',{textContent:t('hours')+': '+(S.e-S.h)+' · '+t('total')+': '+(roomPrice()?roomPrice()*(S.e-S.h)+(S.lang==='ar'?' جنيه':' EGP'):t('ask'))})),field('name',{maxLength:40,autocomplete:'name'}),field('phone',{maxLength:11,inputMode:'tel',autocomplete:'tel'}),el('h3',{textContent:t('pay')}),el('div',{className:'two'},...['cash','instapay'].map(m=>btn(t(m),()=>{S.method=m;draw()},S.method===m?'sel':''))),btn(t('confirm'),book,'main'),el('p',{id:'err',textContent:S.err}));
+  }
+  if(S.view==='done')v.push(el('h2',{textContent:t('done')+' ✓'}),el('div',{className:'card',textContent:info(S.last)}),el('p',{textContent:t(S.last.method==='instapay'?'ip':'atv')}),btn(t('mine'),()=>go({view:'mine'}),'main'));
+  if(S.view==='mine'){const list=mine.filter(k=>!past(k.day,end(k)-1));
+    v.push(el('h2',{textContent:t('mine')}),...(list.length?list.map(k=>{let sure=false;const x=btn(t('cancel'),async()=>{if(!sure){sure=true;x.textContent=t('sure');return}const {error}=await db.rpc('cancel_booking',{p_id:k.id});if(error){S.err=t('net');return draw()}refresh()});return el('div',{className:'card'},el('p',{textContent:info(k)}),x)}):[el('p',{textContent:t('none')})]))}
+  if(S.view!=='time'||S.e===null)v.push(el('p',{id:S.view==='time'?'':'err',textContent:S.err,style:'color:var(--acc)'}));
+  $('app').replaceChildren(...v);
+  $('nav').replaceChildren(btn(t('home'),()=>go({view:'home'}),S.view==='mine'?'':'sel'),btn(t('mine'),()=>go({view:'mine'}),S.view==='mine'?'sel':''));
+}
+draw();start();
+</script></body></html>
