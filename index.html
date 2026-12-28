@@ -4,26 +4,34 @@
 <meta name="claude:search" content="Meccano call room booking app. Pick a branch, room, day and hour, then book and choose cash or InstaPay. Arabic and English phone-style screens.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#f4f2ed;--card:#fff;--ink:#1c2226;--mute:#6b747a;--line:#e3e0d8;--acc:#c4471d;--soft:#fbe9e2}
-@media(prefers-color-scheme:dark){:root{--bg:#121517;--card:#1d2225;--ink:#eef0f1;--mute:#9aa3a9;--line:#31383c;--acc:#f0784a;--soft:#3a241b}}
+:root{--bg:#f5f7fa;--card:#fff;--ink:#202124;--mute:#69727d;--line:#e2e7ee;--acc:#3b5fae}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
-#app{max-width:430px;margin:auto;min-height:100vh;padding:16px 16px 96px}
-header{display:flex;justify-content:space-between;align-items:center}h1{margin:0;font-size:24px;color:var(--acc)}h2{font-size:20px;margin:16px 0 8px}h3{font-size:15px;margin:16px 0 6px;color:var(--mute)}
+#app{max-width:430px;margin:auto;min-height:100vh;padding:0 16px 100px}
+header{display:flex;justify-content:space-between;align-items:center;background:#fff;margin:0 -16px 12px;padding:10px 16px;border-bottom:4px solid;border-image:linear-gradient(90deg,#d97a16 16%,#ee0d1f 0 33%,#3b5fae 0 50%,#5299c2 0 66%,#53ad89 0 83%,#2bc99a 0) 1}
+header img{height:54px}h2{font-size:22px;margin:16px 0 8px}h3{font-size:15px;margin:18px 0 8px;color:var(--mute)}
 button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;cursor:pointer}
-button.sel,button.main{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.35;cursor:default}
-.card{display:block;width:100%;text-align:start;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
-.card b{display:block;font-size:18px}.card span{color:var(--mute);font-size:14px}
+button.sel,button.main{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.35;cursor:default;text-decoration:line-through}
+.hero{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:4/3;background:#202124 url(hero.jpg) center/cover;display:flex;align-items:flex-end;padding:18px;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 25%,#000d)}
+.hero div{position:relative}.hero b{display:block;font-size:28px;line-height:1.25}.hero span{font-size:15px}
+.card{display:block;width:100%;text-align:start;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 6px 18px #1b2b4b12}
+.card b{display:block;font-size:19px}.card span{color:var(--mute);font-size:14px}
+.branch{border-inline-start:8px solid var(--c)}
+.rooms{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rooms .card{margin:0;padding:0;overflow:hidden}
+.pic{position:relative;aspect-ratio:4/3;background:var(--c);display:grid;place-items:center;color:#fff;font-size:44px;font-weight:800}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rooms .txt{padding:10px 12px}.rooms b{font-size:16px}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.days button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-input{width:100%;margin-top:8px;cursor:text}.main{width:100%;margin-top:14px;padding:14px;font-weight:600}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:var(--bg);border-top:1px solid var(--line)}
-#err{color:var(--acc);min-height:1.5em}
+input{width:100%;margin-top:8px;cursor:text}.main{width:100%;margin-top:14px;padding:14px;font-weight:700}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-const T={ar:{branch:'اختار الفرع',rooms:'اختار الأوضة',room:'أوضة',back:'رجوع',day:'اليوم',time:'من الساعة',to:'لحد الساعة',hours:'عدد الساعات',total:'الإجمالي',today:'النهارده',name:'الاسم',phone:'رقم الموبايل',pay:'طريقة الدفع',cash:'كاش',instapay:'إنستاباي',confirm:'أكد الحجز',egp:'جنيه / ساعة',ask:'السعر في المكان',done:'تم الحجز',home:'احجز',mine:'حجوزاتي',none:'لسه مفيش حجوزات',cancel:'إلغاء الحجز',sure:'دوس تاني للتأكيد',bad:'اكتب اسمك ورقم موبايل صحيح (11 رقم)',ip:'ادفع بإنستاباي. اللينك هيتضاف قريب.',atv:'ادفع كاش في المكان.',net:'مفيش اتصال، حاول تاني',taken:'الميعاد ده اتحجز',too_many:'وصلت للحد الأقصى من الحجوزات'},
-en:{branch:'Choose a branch',rooms:'Choose a room',room:'Room',back:'Back',day:'Day',time:'From',to:'To',hours:'Hours',total:'Total',today:'Today',name:'Name',phone:'Mobile number',pay:'Payment',cash:'Cash',instapay:'InstaPay',confirm:'Confirm booking',egp:'EGP / hour',ask:'Price at the venue',done:'Booked',home:'Book',mine:'My bookings',none:'No bookings yet',cancel:'Cancel booking',sure:'Tap again to confirm',bad:'Enter your name and a valid 11-digit mobile number',ip:'Pay with InstaPay. The link will be added soon.',atv:'Pay cash at the venue.',net:'Connection problem, try again',taken:'That time was just taken',too_many:'You reached the booking limit'}};
+const COL=['#d97a16','#ee0d1f','#3b5fae','#5299c2','#53ad89','#2bc99a'];
+const T={ar:{slogan:'مكالمتك محتاجة هدوء',sub:'احجز أوضتك في ثواني',branch:'اختار الفرع',rooms:'اختار الأوضة',room:'أوضة',back:'رجوع',day:'اليوم',time:'من الساعة',to:'لحد الساعة',hours:'عدد الساعات',total:'الإجمالي',today:'النهارده',name:'الاسم',phone:'رقم الموبايل',pay:'طريقة الدفع',cash:'كاش',instapay:'إنستاباي',confirm:'أكد الحجز',egp:'جنيه / ساعة',ask:'السعر في المكان',done:'تم الحجز',home:'احجز',mine:'حجوزاتي',none:'لسه مفيش حجوزات',cancel:'إلغاء الحجز',sure:'دوس تاني للتأكيد',bad:'اكتب اسمك ورقم موبايل صحيح (11 رقم)',ip:'ادفع بإنستاباي. اللينك هيتضاف قريب.',atv:'ادفع كاش في المكان.',net:'مفيش اتصال، حاول تاني',taken:'الميعاد ده اتحجز',too_many:'وصلت للحد الأقصى من الحجوزات'},
+en:{slogan:'Your call deserves quiet',sub:'Book your room in seconds',branch:'Choose a branch',rooms:'Choose a room',room:'Room',back:'Back',day:'Day',time:'From',to:'To',hours:'Hours',total:'Total',today:'Today',name:'Name',phone:'Mobile number',pay:'Payment',cash:'Cash',instapay:'InstaPay',confirm:'Confirm booking',egp:'EGP / hour',ask:'Price at the venue',done:'Booked',home:'Book',mine:'My bookings',none:'No bookings yet',cancel:'Cancel booking',sure:'Tap again to confirm',bad:'Enter your name and a valid 11-digit mobile number',ip:'Pay with InstaPay. The link will be added soon.',atv:'Pay cash at the venue.',net:'Connection problem, try again',taken:'That time was just taken',too_many:'You reached the booking limit'}};
 const B={main:{ar:'زهراء المعادي',en:'Zahraa El Maadi',open:9,close:23,prices:[180,120,140,140,null,90,null]},nasr:{ar:'مدينة نصر',en:'Nasr City',open:9,close:22,prices:[null,null,null,null]}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={lang:load('m-lang','ar'),view:'home',b:null,r:null,day:null,h:null,e:null,method:'cash',name:'',phone:'',err:'',last:null},ids=load('m-ids',[]),mine=[],busy=null,ROOMS=[],seq=0;
@@ -70,10 +78,11 @@ async function book(){
 const roomPrice=()=>ROOMS.find(x=>x.branch_id===S.b&&x.num===S.r).price;
 function draw(){
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
-  const v=[el('header',{},el('h1',{textContent:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
+  const v=[el('header',{},el('img',{src:'logo.png',alt:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
   const back=to=>btn(t('back'),()=>go({view:to,h:null,e:null}));
-  if(S.view==='home'){v.push(el('h2',{textContent:t('branch')}),...Object.entries(B).map(([id,x])=>card(x[S.lang],(x.rooms?x.rooms.length:x.prices.length)+' × '+t('room')+' · '+hr(x.open)+' – '+hr(x.close),()=>ROOMS.length&&go({view:'rooms',b:id}))))}
-  if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('h3',{textContent:t('rooms')}),...br.rooms.map(q=>card(t('room')+' '+q.num,price(q.price),()=>go({view:'time',r:q.num,day:days()[0],h:null,e:null}))))}
+  if(S.view==='home'){v.push(el('div',{className:'hero'},el('div',{},el('b',{textContent:t('slogan')}),el('span',{textContent:t('sub')}))),el('h2',{textContent:t('branch')}),...Object.entries(B).map(([id,x],i)=>{const c=card(x[S.lang],(x.rooms?x.rooms.length:x.prices.length)+' × '+t('room')+' · '+hr(x.open)+' – '+hr(x.close),()=>ROOMS.length&&go({view:'rooms',b:id}));c.className='card branch';c.style.setProperty('--c',COL[i?4:2]);return c}))}
+  if(S.view==='rooms'){v.push(el('h2',{textContent:br[S.lang]}),back('home'),el('h3',{textContent:t('rooms')}),el('div',{className:'rooms'},...br.rooms.map((q,i)=>{const img=el('img',{src:q.photo_url||'rooms/'+S.b+'-'+q.num+'.jpg',alt:'',onerror:()=>img.remove()}),pic=el('div',{className:'pic'},String(q.num),img);pic.style.setProperty('--c',COL[i%6]);
+      return el('button',{type:'button',className:'card',onclick:()=>go({view:'time',r:q.num,day:days()[0],h:null,e:null})},pic,el('div',{className:'txt'},el('b',{textContent:t('room')+' '+q.num}),el('span',{textContent:price(q.price)})))})))}
   if(S.view==='time'){
     v.push(el('h2',{textContent:t('room')+' '+S.r+' · '+price(roomPrice())}),back('rooms'),el('h3',{textContent:t('day')}),el('div',{className:'days'},...days().map(d=>btn(dn(d),()=>go({day:d,h:null,e:null}),d===S.day?'sel':''))),el('h3',{textContent:t('time')}),
       el('div',{className:'grid'},...Array.from({length:br.close-br.open},(_,i)=>{const h=br.open+i;return btn(hr(h),()=>{S.h=h;S.e=null;S.err='';draw();$('to').scrollIntoView({behavior:'smooth',block:'center'})},h===S.h?'sel':'',past(S.day,h)||taken(h))})));
