@@ -3,6 +3,7 @@
 <title>Meccano App</title>
 <meta name="claude:search" content="Meccano call room booking app. Pick a branch, room, day and hour, then book and choose cash or InstaPay. Arabic and English phone-style screens.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#ffffff">
 <style>
 :root{--bg:#f5f7fa;--card:#fff;--ink:#202124;--mute:#69727d;--line:#e2e7ee;--acc:#3b5fae}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
@@ -47,8 +48,8 @@ const roomId=()=>ROOMS.find(x=>x.branch_id===S.b&&x.num===S.r).id;
 async function refresh(){
   const my=++seq;
   if(S.view==='time'){const {data,error}=await db.rpc('busy_slots',{p_room:roomId(),p_day:S.day});if(my!==seq)return;
-    if(error){S.err=t('net');busy=null}else{busy=data;if(S.h!==null){const to=S.e??S.h+1;for(let h=S.h;h<to;h++)if(busy.includes(h)){S.h=S.e=null;break}}}draw()}
-  if(S.view==='mine'){const {data,error}=ids.length?await db.rpc('my_bookings',{p_ids:ids}):{data:[]};if(my!==seq)return;if(error)S.err=t('net');else mine=data;draw()}
+    if(error){S.err=t('net');busy=null}else{if(JSON.stringify(data)===JSON.stringify(busy))return;busy=data;if(S.h!==null){const to=S.e??S.h+1;for(let h=S.h;h<to;h++)if(busy.includes(h)){S.h=S.e=null;break}}}draw()}
+  if(S.view==='mine'){const {data,error}=ids.length?await db.rpc('my_bookings',{p_ids:ids}):{data:[]};if(my!==seq)return;if(error)S.err=t('net');else{if(JSON.stringify(data)===JSON.stringify(mine))return;mine=data}draw()}
 }
 async function start(){
   const [b,r]=await Promise.all([db.from('branches').select(),db.from('rooms').select().eq('active',true).order('num')]);
@@ -66,7 +67,9 @@ const price=p=>p?p+' '+t('egp'):t('ask');
 const past=(d,h)=>new Date(d+'T00:00').setHours(h)<=Date.now();
 const end=k=>k.end_hour;
 const taken=h=>!busy||busy.includes(h);
-const go=o=>{if('day' in o||'view' in o)busy=null;Object.assign(S,{err:''},o);draw();scrollTo(0,0);refresh()};
+const snap=()=>({view:S.view,b:S.b,r:S.r,day:S.day});
+const go=o=>{if(o.view&&o.view!==S.view)history.pushState(null,'');if('day' in o||'view' in o)busy=null;Object.assign(S,{err:''},o);history.replaceState(snap(),'');draw();scrollTo(0,0);refresh()};
+onpopstate=e=>{Object.assign(S,e.state||{view:'home'},{h:null,e:null,err:''});if(S.view==='done')S.view='home';busy=null;draw();refresh()};
 const btn=(text,onclick,cls='',disabled=false)=>el('button',{type:'button',textContent:text,onclick,className:cls,disabled});
 const card=(title,sub,onclick)=>el('button',{type:'button',className:'card',onclick},el('b',{textContent:title}),el('span',{textContent:sub}));
 const info=k=>[B[k.branch_id][S.lang],t('room')+' '+k.num,dn(k.day),hr(k.hour)+' – '+hr(end(k)),t(k.method),k.price?k.price+(S.lang==='ar'?' جنيه':' EGP'):t('ask')].join(' · ');
