@@ -24,14 +24,17 @@ button.sel,button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.days button{flex:none}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 input{width:100%;margin-top:8px;cursor:text}.main{width:100%;margin-top:14px;padding:14px;font-weight:700}
-nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:430px;margin:auto;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 16px;background:#fff;border-top:1px solid var(--line)}
+.wk{--acc:#b85f08;--bg:#fdf5ec}
+.whead{background:var(--acc);color:#fff;border-radius:20px;padding:18px}.whead b{display:block;font-size:24px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.msg{color:var(--acc);font-weight:700}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const COL=['#d97a16','#ee0d1f','#3b5fae','#5299c2','#53ad89','#2bc99a'];
-const T={ar:{slogan:'مكالمتك محتاجة هدوء',sub:'احجز أوضتك في ثواني',branch:'اختار الفرع',rooms:'اختار الأوضة',room:'أوضة',back:'رجوع',day:'اليوم',time:'من الساعة',to:'لحد الساعة',hours:'عدد الساعات',total:'الإجمالي',today:'النهارده',name:'الاسم',phone:'رقم الموبايل',pay:'طريقة الدفع',cash:'كاش',instapay:'إنستاباي',confirm:'أكد الحجز',egp:'جنيه / ساعة',ask:'السعر في المكان',done:'تم الحجز',home:'احجز',mine:'حجوزاتي',none:'لسه مفيش حجوزات',cancel:'إلغاء الحجز',sure:'دوس تاني للتأكيد',bad:'اكتب اسمك ورقم موبايل صحيح (11 رقم)',ip:'ادفع بإنستاباي. اللينك هيتضاف قريب.',atv:'ادفع كاش في المكان.',net:'مفيش اتصال، حاول تاني',taken:'الميعاد ده اتحجز',too_many:'وصلت للحد الأقصى من الحجوزات'},
-en:{slogan:'Your call deserves quiet',sub:'Book your room in seconds',branch:'Choose a branch',rooms:'Choose a room',room:'Room',back:'Back',day:'Day',time:'From',to:'To',hours:'Hours',total:'Total',today:'Today',name:'Name',phone:'Mobile number',pay:'Payment',cash:'Cash',instapay:'InstaPay',confirm:'Confirm booking',egp:'EGP / hour',ask:'Price at the venue',done:'Booked',home:'Book',mine:'My bookings',none:'No bookings yet',cancel:'Cancel booking',sure:'Tap again to confirm',bad:'Enter your name and a valid 11-digit mobile number',ip:'Pay with InstaPay. The link will be added soon.',atv:'Pay cash at the venue.',net:'Connection problem, try again',taken:'That time was just taken',too_many:'You reached the booking limit'}};
+const T={ar:{weekly:'أسبوعي',wtitle:'حجز أسبوعي',wsub:'ابعت طلبك وهنكلمك بالسعر ونأكد الميعاد',wbranch:'الفرع',wroom:'الأوضة',wdays:'الأيام',wfrom:'من الساعة',wto:'لحد الساعة',weeks:'عدد الأسابيع',start:'ابتداءً من',send:'ابعت الطلب',sent:'طلبك اتبعت ✓ هنكلمك للتأكيد. الميعاد مش محجوز لحد ما نأكد.',missing:'اختار الأوضة والأيام والساعات',slogan:'مكالمتك محتاجة هدوء',sub:'احجز أوضتك في ثواني',branch:'اختار الفرع',rooms:'اختار الأوضة',room:'أوضة',back:'رجوع',day:'اليوم',time:'من الساعة',to:'لحد الساعة',hours:'عدد الساعات',total:'الإجمالي',today:'النهارده',name:'الاسم',phone:'رقم الموبايل',pay:'طريقة الدفع',cash:'كاش',instapay:'إنستاباي',confirm:'أكد الحجز',egp:'جنيه / ساعة',ask:'السعر في المكان',done:'تم الحجز',home:'احجز',mine:'حجوزاتي',none:'لسه مفيش حجوزات',cancel:'إلغاء الحجز',sure:'دوس تاني للتأكيد',bad:'اكتب اسمك ورقم موبايل صحيح (11 رقم)',ip:'ادفع بإنستاباي. اللينك هيتضاف قريب.',atv:'ادفع كاش في المكان.',net:'مفيش اتصال، حاول تاني',taken:'الميعاد ده اتحجز',too_many:'وصلت للحد الأقصى من الحجوزات'},
+en:{weekly:'Weekly',wtitle:'Weekly reservation',wsub:'Send a request and we will call you with the price and confirm',wbranch:'Branch',wroom:'Room',wdays:'Days',wfrom:'From',wto:'To',weeks:'Number of weeks',start:'Starting',send:'Send request',sent:'Request sent ✓ We will call to confirm. The time is not held until then.',missing:'Choose the room, days and hours',slogan:'Your call deserves quiet',sub:'Book your room in seconds',branch:'Choose a branch',rooms:'Choose a room',room:'Room',back:'Back',day:'Day',time:'From',to:'To',hours:'Hours',total:'Total',today:'Today',name:'Name',phone:'Mobile number',pay:'Payment',cash:'Cash',instapay:'InstaPay',confirm:'Confirm booking',egp:'EGP / hour',ask:'Price at the venue',done:'Booked',home:'Book',mine:'My bookings',none:'No bookings yet',cancel:'Cancel booking',sure:'Tap again to confirm',bad:'Enter your name and a valid 11-digit mobile number',ip:'Pay with InstaPay. The link will be added soon.',atv:'Pay cash at the venue.',net:'Connection problem, try again',taken:'That time was just taken',too_many:'You reached the booking limit'}};
 const B={main:{ar:'زهراء المعادي',en:'Zahraa El Maadi',open:9,close:23,prices:[180,120,140,140,null,90,null]},nasr:{ar:'مدينة نصر',en:'Nasr City',open:9,close:22,prices:[null,null,null,null]}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let S={lang:load('m-lang','ar'),view:'home',b:null,r:null,day:null,h:null,e:null,method:'cash',name:'',phone:'',err:'',last:null},ids=load('m-ids',[]),mine=[],busy=null,ROOMS=[],seq=0;
@@ -76,6 +79,33 @@ async function book(){
   ids=[...ids,data].slice(-30);save('m-ids',ids);go({view:'done',last,h:null,e:null});
 }
 const roomPrice=()=>ROOMS.find(x=>x.branch_id===S.b&&x.num===S.r).price;
+const W={b:null,room:null,days:[],from:null,to:null,weeks:4,start:'',msg:'',busy:false};
+async function sendWeekly(){
+  const phone=S.phone.replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim(),name=S.name.trim();
+  if(!W.room||!W.days.length||W.to===null){W.msg=t('missing');return draw()}
+  if(name.length<2||!/^01[0125]\d{8}$/.test(phone)){W.msg=t('bad');return draw()}
+  if(W.busy)return;W.busy=true;
+  const {error}=await db.rpc('request_weekly',{p_room:W.room,p_start:W.start||days()[0],p_days:W.days,p_hour:W.from,p_end:W.to,p_weeks:W.weeks,p_name:name,p_phone:phone});
+  W.busy=false;
+  if(error)W.msg=t(error.message)||t('net');else Object.assign(W,{days:[],from:null,to:null,msg:t('sent')});
+  draw();
+}
+function weekly(v){
+  const set=o=>{Object.assign(W,{msg:''},o);draw()},row=(...k)=>el('div',{className:'chips'},...k),head=k=>el('h3',{textContent:t(k)});
+  v.push(el('div',{className:'whead'},el('b',{textContent:t('wtitle')}),el('span',{textContent:t('wsub')})),head('wbranch'),
+    row(...Object.entries(B).map(([id,x])=>btn(x[S.lang],()=>set({b:id,room:null,from:null,to:null}),W.b===id?'sel':''))));
+  const br=B[W.b];
+  if(br&&br.rooms){
+    v.push(head('wroom'),row(...br.rooms.map(q=>btn(t('room')+' '+q.num,()=>set({room:q.id}),W.room===q.id?'sel':''))),
+      head('wdays'),row(...[6,0,1,2,3,4,5].map(d=>btn(new Date(2023,0,1+d,12).toLocaleDateString(S.lang==='ar'?'ar-EG':'en-GB',{weekday:'long'}),()=>set({days:W.days.includes(d)?W.days.filter(x=>x!==d):[...W.days,d]}),W.days.includes(d)?'sel':''))),
+      head('wfrom'),el('div',{className:'grid'},...Array.from({length:br.close-br.open},(_,i)=>{const h=br.open+i;return btn(hr(h),()=>set({from:h,to:null}),W.from===h?'sel':'')})));
+    if(W.from!==null)v.push(head('wto'),el('div',{className:'grid'},...Array.from({length:br.close-W.from},(_,i)=>{const h=W.from+i+1;return btn(hr(h),()=>set({to:h}),W.to===h?'sel':'')})));
+    v.push(head('weeks'),row(...[1,2,3,4,8].map(n=>btn(String(n),()=>set({weeks:n}),W.weeks===n?'sel':''))),
+      head('start'),el('input',{type:'date',min:days()[0],value:W.start||days()[0],onchange:e=>W.start=e.target.value}),
+      field('name',{maxLength:40}),field('phone',{maxLength:11,inputMode:'tel'}),btn(t('send'),sendWeekly,'main'));
+  }
+  v.push(el('p',{textContent:W.msg,className:'msg'}));
+}
 function draw(){
   document.documentElement.lang=S.lang;document.documentElement.dir=S.lang==='ar'?'rtl':'ltr';
   const v=[el('header',{},el('img',{src:'logo.png',alt:'Meccano'}),btn(S.lang==='ar'?'English':'عربي',()=>{S.lang=S.lang==='ar'?'en':'ar';save('m-lang',S.lang);S.err='';draw()}))],br=B[S.b];
@@ -96,8 +126,10 @@ function draw(){
   if(S.view==='mine'){const list=mine.filter(k=>!past(k.day,end(k)-1));
     v.push(el('h2',{textContent:t('mine')}),...(list.length?list.map(k=>{let sure=false;const x=btn(t('cancel'),async()=>{if(!sure){sure=true;x.textContent=t('sure');return}const {error}=await db.rpc('cancel_booking',{p_id:k.id});if(error){S.err=t('net');return draw()}refresh()});return el('div',{className:'card'},el('p',{textContent:info(k)}),x)}):[el('p',{textContent:t('none')})]))}
   if(S.view!=='time'||S.e===null)v.push(el('p',{id:S.view==='time'?'':'err',textContent:S.err,style:'color:var(--acc)'}));
+  if(S.view==='weekly'){v.length=1;weekly(v)}
+  document.body.classList.toggle('wk',S.view==='weekly');
   $('app').replaceChildren(...v);
-  $('nav').replaceChildren(btn(t('home'),()=>go({view:'home'}),S.view==='mine'?'':'sel'),btn(t('mine'),()=>go({view:'mine'}),S.view==='mine'?'sel':''));
+  $('nav').replaceChildren(btn(t('home'),()=>go({view:'home'}),['mine','weekly'].includes(S.view)?'':'sel'),btn(t('weekly'),()=>go({view:'weekly'}),S.view==='weekly'?'sel':''),btn(t('mine'),()=>go({view:'mine'}),S.view==='mine'?'sel':''));
 }
 draw();start();
 </script></body></html>
