@@ -1,0 +1,37 @@
+name: Android app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Build APK
+        run: |
+          mkdir -p app/www && cp index.html hero.jpg logo.png manifest.json icon-*.png app/www/
+          if [ -d rooms ]; then cp -r rooms app/www/; fi
+          cd app
+          npm init -y >/dev/null
+          npm i @capacitor/core@7 @capacitor/android@7
+          npm i -D @capacitor/cli@7
+          echo '{"appId":"com.meccano.booking","appName":"Meccano","webDir":"www"}' > capacitor.config.json
+          npx cap add android
+          res=android/app/src/main/res
+          rm -rf $res/mipmap-anydpi-v26
+          for d in $res/mipmap-*dpi; do for f in $d/ic_launcher*.png; do s=$(identify -format %w $f); convert ../icon-512.png -resize ${s}x${s} $f; done; done
+          cd android && ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../meccano.apk
+      - name: Publish download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android --title "Meccano Android" --notes "Android test app"
+          gh release upload android meccano.apk --clobber
